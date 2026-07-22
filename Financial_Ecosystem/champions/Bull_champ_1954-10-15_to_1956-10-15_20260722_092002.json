@@ -1,0 +1,27 @@
+{
+    "island": "Bull",
+    "train_period": "1954-10-15 to 1956-10-15",
+    "saved_timestamp": "20260722_092002",
+    "fitness_score": 114691.38699835718,
+    "lineage": "Hybrid(Native_x_Native)",
+    "genome": {
+        "stop_loss_pct": 0.0453,
+        "take_profit_pct": 0.0864,
+        "position_size_pct": 0.129,
+        "fast_ma_period": 13,
+        "slow_ma_period": 34,
+        "rsi_period": 17,
+        "rsi_overbought": 94.1992,
+        "rsi_oversold": 41.8062,
+        "rsi_panic_cover": 18.9614,
+        "breakout_window": 20,
+        "exit_window": 9,
+        "atr_multiplier": 2.0,
+        "max_debt_to_equity": 1.5891,
+        "volume_spike_multiplier": 2.7866,
+        "volume_multiplier": 2.4593,
+        "price_expansion_min": 0.0211,
+        "hold_duration": 7,
+        "flat_cash_threshold": 0.0011
+    }
+}

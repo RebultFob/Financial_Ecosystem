@@ -1,0 +1,27 @@
+{
+    "island": "Bear",
+    "train_period": "1956-10-15 to 1958-10-15",
+    "saved_timestamp": "20260722_092504",
+    "fitness_score": 109952.80995280994,
+    "lineage": "Native",
+    "genome": {
+        "stop_loss_pct": 0.03,
+        "take_profit_pct": 0.06,
+        "position_size_pct": 0.0611,
+        "fast_ma_period": 11,
+        "slow_ma_period": 50,
+        "rsi_period": 14,
+        "rsi_overbought": 60,
+        "rsi_oversold": 30,
+        "rsi_panic_cover": 20,
+        "breakout_window": 18,
+        "exit_window": 10,
+        "atr_multiplier": 2.3263,
+        "max_debt_to_equity": 1.5,
+        "volume_spike_multiplier": 2.5261,
+        "volume_multiplier": 3.5212,
+        "price_expansion_min": 0.02,
+        "hold_duration": 5,
+        "flat_cash_threshold": 1.4095
+    }
+}
