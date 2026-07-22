@@ -1,0 +1,21 @@
+{
+    "island": "Turtle",
+    "train_period": "1945-10-15 to 1947-10-15",
+    "saved_timestamp": "20260722_124814",
+    "fitness_score": 100651.06505000018,
+    "lineage": "Turtle-Native",
+    "genome": {
+        "fast_ma_period": 12,
+        "slow_ma_period": 57,
+        "rsi_oversold": 35,
+        "rsi_overbought": 68,
+        "rsi_period": 16,
+        "breakout_window": 54,
+        "volume_multiplier": 3.0076,
+        "atr_multiplier": 1.7234,
+        "evolved_take_profit": 0.0781,
+        "evolved_stop_loss": 0.0041,
+        "evolved_max_holding_bars": 59,
+        "position_size_pct": 0.1673
+    }
+}

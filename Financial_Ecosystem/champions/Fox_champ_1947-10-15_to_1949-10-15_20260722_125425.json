@@ -1,0 +1,21 @@
+{
+    "island": "Fox",
+    "train_period": "1947-10-15 to 1949-10-15",
+    "saved_timestamp": "20260722_125425",
+    "fitness_score": 109792.33891000011,
+    "lineage": "Fox-Native",
+    "genome": {
+        "fast_ma_period": 11,
+        "slow_ma_period": 82,
+        "rsi_oversold": 47,
+        "rsi_overbought": 77,
+        "rsi_period": 15,
+        "breakout_window": 44,
+        "volume_multiplier": 4.6738,
+        "atr_multiplier": 2.6825,
+        "evolved_take_profit": 0.0774,
+        "evolved_stop_loss": 0.0576,
+        "evolved_max_holding_bars": 42,
+        "position_size_pct": 0.3095
+    }
+}

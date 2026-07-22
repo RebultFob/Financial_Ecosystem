@@ -1,0 +1,21 @@
+{
+    "island": "Scout",
+    "train_period": "1942-10-15 to 1944-10-15",
+    "saved_timestamp": "20260722_124140",
+    "fitness_score": 110770.92731000029,
+    "lineage": "Scout-Native",
+    "genome": {
+        "fast_ma_period": 7,
+        "slow_ma_period": 66,
+        "rsi_oversold": 39,
+        "rsi_overbought": 73,
+        "rsi_period": 11,
+        "breakout_window": 44,
+        "volume_multiplier": 2.3217,
+        "atr_multiplier": 2.6247,
+        "evolved_take_profit": 0.0182,
+        "evolved_stop_loss": 0.06,
+        "evolved_max_holding_bars": 37,
+        "position_size_pct": 0.07
+    }
+}

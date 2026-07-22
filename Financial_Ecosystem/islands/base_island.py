@@ -1,288 +1,223 @@
 import random
 import copy
-from abc import ABC, abstractmethod
 import pandas as pd
-import numpy as np
 
 def get_master_genome_template():
-    """Returns the universal master genome with neutral baseline values."""
+    """
+    Universal Master Genome containing all chromosomes across all trading styles.
+    Every bot instance reads and evolves this full dictionary.
+    """
     return {
-        # 1. Risk & Capital Management (Universal)
-        'stop_loss_pct': 0.05,
-        'take_profit_pct': 0.10,
-        'position_size_pct': 0.10,
+        # --- Trend Chromosomes ---
+        'fast_ma_period': random.randint(5, 20),
+        'slow_ma_period': random.randint(30, 200),
         
-        # 2. Bull/Bear Island (Trend & Momentum)
-        'fast_ma_period': 10,
-        'slow_ma_period': 50,
+        # --- Momentum & Oscillator Chromosomes ---
+        'rsi_oversold': random.randint(20, 40),
+        'rsi_overbought': random.randint(60, 85),
         'rsi_period': 14,
-        'rsi_overbought': 70,
-        'rsi_oversold': 30,
-        'rsi_panic_cover': 20,
         
-        # 3. Turtle Island (Donchian Trend Following)
-        'breakout_window': 20,       
-        'exit_window': 10,           
-        'atr_multiplier': 2.0,       
+        # --- Breakout Chromosomes ---
+        'breakout_window': random.randint(10, 50),
         
-        # 4. Scout Island (Fundamental & Value)
-        'max_debt_to_equity': 1.5,   
+        # --- Volume Chromosomes ---
+        'volume_multiplier': round(random.uniform(1.5, 5.0), 2),
         
-        # 5. Fox Island (Event-Driven & Volatility Breakout)
-        'volume_spike_multiplier': 3.0,  
-        'volume_multiplier': 3.0,
-        'price_expansion_min': 0.02,     
-        'hold_duration': 5,              
+        # --- Volatility Chromosomes ---
+        'atr_multiplier': round(random.uniform(1.0, 3.0), 2),
         
-        # 6. Survival/Behavioral Genes
-        'flat_cash_threshold': 0.0   
+        # --- Evolved Internal Exit Chromosomes ---
+        'evolved_take_profit': round(random.uniform(0.02, 0.15), 4),
+        'evolved_stop_loss': round(random.uniform(0.01, 0.08), 4),
+        'evolved_max_holding_bars': random.randint(10, 120),
+        
+        # --- Sizing Chromosome ---
+        'position_size_pct': round(random.uniform(0.05, 0.30), 2),
     }
 
-
-class BaseBot(ABC):
-    def __init__(self, genome=None, initial_capital=100000.0): 
-        if genome is None:
-            self.genome = get_master_genome_template()
-        else:
-            self.genome = genome
-
-        self.fitness_score = 0.0          
-        self.lineage = "Native"  
-
-        # Ledger to track every buy/sell execution
-        self.trade_log = []
+class BaseBot:
+    def __init__(self, genome=None, initial_capital=100000.0):
+        self.genome = genome if genome else get_master_genome_template()
         self.initial_capital = initial_capital
-# STATE TRACKING: Prevents missing attribute crashes during trade holding
-        self.days_held = 0
-    def record_trade(self, date, action, ticker, price, shares, total_capital):
-        """Appends a buy or sell execution to the bot's permanent record with ROI tracking."""
-        roi_pct = ((total_capital - self.initial_capital) / self.initial_capital) * 100
-        
-        self.trade_log.append({
-            'date': date,
-            'action': action.upper(),  
-            'ticker': ticker,
-            'price': round(price, 2),
-            'shares': round(shares, 4),
-            'total_capital': round(total_capital, 2),
-            'roi_pct': round(roi_pct, 2)
-        })
-
-    def get_trade_history_df(self):
-        """Converts internal trade log into a structured Pandas DataFrame."""
-        if not self.trade_log:
-            return pd.DataFrame(columns=['date', 'action', 'ticker', 'price', 'shares', 'total_capital', 'roi_pct'])
-        return pd.DataFrame(self.trade_log)
-
-    def calculate_performance_stats(self) -> dict:
-        """Computes all detailed performance statistics from the trade ledger."""
-        df = self.get_trade_history_df()
-        final_val = self.fitness_score if self.fitness_score > 0 else self.initial_capital
-        total_roi = ((final_val - self.initial_capital) / self.initial_capital) * 100
-
-        if df.empty or len(df) < 2:
-            return {
-                'total_roi': total_roi,
-                'final_value': final_val,
-                'total_trades': 0,
-                'win_rate': 0.0,
-                'profit_factor': 0.0,
-                'max_drawdown': 0.0
-            }
-
-        # Pair up buys and sells to evaluate trade outcomes
-        completed_trades = []
-        buy_record = None
-        for _, row in df.iterrows():
-            if 'BUY' in row['action']:
-                buy_record = row
-            elif 'SELL' in row['action'] and buy_record is not None:
-                pnl = (row['price'] - buy_record['price']) * row['shares']
-                completed_trades.append(pnl)
-                buy_record = None
-
-        total_trades = len(completed_trades)
-        wins = [t for t in completed_trades if t > 0]
-        losses = [t for t in completed_trades if t <= 0]
-
-        win_rate = (len(wins) / total_trades * 100) if total_trades > 0 else 0.0
-        
-        gross_profits = sum(wins) if wins else 0.0
-        gross_losses = abs(sum(losses)) if losses else 0.0
-        profit_factor = (gross_profits / gross_losses) if gross_losses > 0 else (99.9 if gross_profits > 0 else 0.0)
-
-        # Calculate Max Drawdown from total capital trajectory
-        capital_series = df['total_capital']
-        peak = capital_series.cummax()
-        drawdown = (capital_series - peak) / peak
-        max_drawdown = drawdown.min() * 100 if not drawdown.empty else 0.0
-
-        return {
-            'total_roi': total_roi,
-            'final_value': final_val,
-            'total_trades': total_trades,
-            'win_rate': win_rate,
-            'profit_factor': profit_factor,
-            'max_drawdown': max_drawdown
-        }
-
-    def display_rules(self) -> str:
-        """Formats the bot's full statistical report, explanations, and genome configuration."""
-        stats = self.calculate_performance_stats()
-
-        report = f"==================================================\n"
-        report += f"=== CHAMPION REPORT | Lineage: {self.lineage} ===\n"
-        report += f"==================================================\n"
-        report += f"PERFORMANCE STATISTICS & EXPLANATIONS:\n"
-        report += f"  - Final Portfolio Value   : ${stats['final_value']:,.2f}\n"
-        report += f"    └─ Description          : Total ending capital including cash and open positions.\n"
-        
-        report += f"  - Out-of-Sample ROI       : {stats['total_roi']:+.2f}%\n"
-        report += f"    └─ Description          : Return on Investment percentage relative to $100k start.\n"
-        
-        report += f"  - Total Completed Trades  : {stats['total_trades']}\n"
-        report += f"    └─ Description          : Number of full buy-and-sell execution cycles completed.\n"
-        
-        report += f"  - Win Rate                : {stats['win_rate']:.1f}%\n"
-        report += f"    └─ Description          : Percentage of completed trades that returned a net profit.\n"
-        
-        report += f"  - Profit Factor           : {stats['profit_factor']:.2f}\n"
-        report += f"    └─ Description          : Ratio of gross profits to gross losses (>1.0 is profitable).\n"
-        
-        report += f"  - Max Drawdown            : {stats['max_drawdown']:.2f}%\n"
-        report += f"    └─ Description          : Maximum peak-to-trough capital decline experienced during test.\n"
-        
-        report += f"--------------------------------------------------\n"
-        report += f"ACTIVE GENOME PARAMETERS:\n"
-        for key, value in self.genome.items():
-            if isinstance(value, float):
-                report += f"  - {key.ljust(25)}: {value:.4f}\n"
-            else:
-                report += f"  - {key.ljust(25)}: {value}\n"
-        report += f"==================================================\n"
-                
-        return report
+        self.fitness_score = initial_capital
+        self.completed_trades = 0        
+        self.active_position = None      
+        self.trade_history = []          # Tracks detailed records of closed trades
 
     def generate_signal(self, market_slice) -> str:
-        """Evaluates the complete genome sequence against the current market slice."""
-        max_lookback = max(
-            int(self.genome.get('slow_ma_period', 50)), 
-            int(self.genome.get('breakout_window', 20))
-        )
-        if len(market_slice) < max_lookback:
+        if market_slice.empty:
             return "HOLD"
-
-        latest = market_slice.iloc[-1]
-        
-        # Layer 1: Hard Gates
-        if latest.get('debt_to_equity', 0.0) > self.genome.get('max_debt_to_equity', 1.5):
-            return "HOLD"
-        if latest.get('atr', 1.0) < self.genome.get('flat_cash_threshold', 0.0):
-            return "HOLD"
-
-        # Layer 2: Exit & Panic Cover
-        rsi = latest.get('rsi', 50)
-        if rsi >= self.genome.get('rsi_overbought', 70):
-            return "SELL"
             
-        exit_window = max(2, int(self.genome.get('exit_window', 10)))
-        if latest['close'] < market_slice['low'].iloc[-exit_window:-1].min():
-            return "SELL"
+        latest = market_slice.iloc[-1]
 
-        # Layer 3: Entry Triggers
-        vol_lookback = market_slice['volume'].iloc[-20:-1].mean()
-        vol_spike = latest['volume'] > (vol_lookback * self.genome.get('volume_spike_multiplier', 3.0))
-        price_expansion = (latest['close'] - latest['open']) / latest['open']
-        fox_entry = vol_spike and (price_expansion >= self.genome.get('price_expansion_min', 0.02))
+        # 1. EVALUATE EVOLVED EXIT CHROMOSOMES (Position Management)
+        if self.active_position is not None:
+            self.active_position['bars_held'] += 1
+            entry_price = self.active_position['entry_price']
+            bars_held = self.active_position['bars_held']
+            
+            exit_price = latest['close']
+            pnl = exit_price - entry_price
+            pnl_pct = pnl / entry_price
+            
+            # Bot uses its own evolved genetic thresholds to exit
+            if (pnl_pct >= self.genome['evolved_take_profit'] or
+                pnl_pct <= -self.genome['evolved_stop_loss'] or
+                bars_held >= self.genome['evolved_max_holding_bars'] or
+                latest.get('rsi_14', 50) >= self.genome['rsi_overbought']):
+                
+                # Log completed trade details for DataFrame reporting
+                self.trade_history.append({
+                    'entry_price': entry_price,
+                    'exit_price': exit_price,
+                    'pnl': pnl,
+                    'pnl_pct': pnl_pct,
+                    'bars_held': bars_held
+                })
+                
+                self.active_position = None
+                self.completed_trades += 1
+                return "SELL"
+                
+            return "HOLD"
 
-        breakout_window = max(2, int(self.genome.get('breakout_window', 20)))
-        turtle_entry = latest['close'] > market_slice['high'].iloc[-breakout_window:-1].max()
+        # 2. EVALUATE ENTRY CHROMOSOMES (Dynamic Multi-Factor Scoring Engine)
+        signal = self._evaluate_entry_chromosomes(market_slice)
+        
+        if signal == "BUY":
+            self.active_position = {
+                'entry_price': latest['close'],
+                'bars_held': 0
+            }
+            
+        return signal
 
-        fast_ma = latest.get(f"ma_{int(self.genome.get('fast_ma_period', 10))}", latest['close'])
-        slow_ma = latest.get(f"ma_{int(self.genome.get('slow_ma_period', 50))}", latest['close'])
-        bull_entry = (fast_ma > slow_ma) and (rsi <= self.genome.get('rsi_oversold', 30))
+    def get_trade_history_df(self) -> pd.DataFrame:
+        """Returns the bot's trade history as a pandas DataFrame."""
+        if not self.trade_history:
+            return pd.DataFrame(columns=['entry_price', 'exit_price', 'pnl', 'pnl_pct', 'bars_held'])
+        return pd.DataFrame(self.trade_history)
 
-        if fox_entry or turtle_entry or bull_entry:
+    def _evaluate_entry_chromosomes(self, market_slice) -> str:
+        latest = market_slice.iloc[-1]
+        score = 0
+
+        fast_period = int(self.genome['fast_ma_period'])
+        slow_period = int(self.genome['slow_ma_period'])
+        
+        if len(market_slice) < max(fast_period, slow_period, int(self.genome['breakout_window'])):
+            return "HOLD"
+
+        fast_ma = market_slice['close'].rolling(fast_period).mean().iloc[-1]
+        slow_ma = market_slice['close'].rolling(slow_period).mean().iloc[-1]
+
+        if fast_ma > slow_ma:
+            score += 1
+        else:
+            score -= 1
+
+        rsi = latest.get('rsi_14', 50)
+        if rsi <= self.genome['rsi_oversold']:
+            score += 2
+
+        breakout_window = int(self.genome['breakout_window'])
+        recent_high = market_slice['high'].iloc[-breakout_window:-1].max()
+        if latest['close'] > recent_high:
+            score += 2
+
+        vol_mean = market_slice['volume'].iloc[-20:-1].mean()
+        if vol_mean > 0 and latest['volume'] > (vol_mean * self.genome['volume_multiplier']):
+            score += 1
+
+        if score >= 3:
             return "BUY"
 
         return "HOLD"
 
-    def mutate(self, mutation_rate=0.25, mutation_strength=0.2):
+    def calculate_metrics(self):
+        if hasattr(self, 'final_capital'):
+            self.fitness_score = self.final_capital
+        elif self.fitness_score == 0.0:
+            self.fitness_score = self.initial_capital
+
+    def mutate(self):
         for key in self.genome:
-            if random.random() < mutation_rate:
-                shift = random.uniform(-mutation_strength, mutation_strength)
-                new_value = self.genome[key] + (self.genome[key] * shift)
-                if any(w in key for w in ['period', 'window', 'duration']):
-                    self.genome[key] = max(2, int(round(new_value)))
-                else:
-                    self.genome[key] = round(new_value, 4)
-                if 'pct' in key or 'threshold' in key or 'expansion' in key:
-                    self.genome[key] = max(0.001, self.genome[key])
-
-    def crossover(self, partner):
-        child = copy.deepcopy(self)
-        child.fitness_score = 0.0  
-        child.trade_log = []  
-        for key in self.genome:
-            if random.random() > 0.5 and key in partner.genome:
-                child.genome[key] = partner.genome[key]
-                    
-        if self.lineage != partner.lineage:
-            p1 = self.lineage.split('->')[-1].replace('Hybrid(', '').replace(')', '').split('_x_')[0]
-            p2 = partner.lineage.split('->')[-1].replace('Hybrid(', '').replace(')', '').split('_x_')[0]
-            child.lineage = f"Hybrid({p1[:6]}_x_{p2[:6]})"
-        else:
-            child.lineage = self.lineage
-        return child
+            if random.random() < 0.15:
+                val = self.genome[key]
+                if isinstance(val, int):
+                    self.genome[key] = max(1, val + random.choice([-2, -1, 1, 2]))
+                elif isinstance(val, float):
+                    delta = random.uniform(-0.02, 0.02)
+                    self.genome[key] = round(max(0.001, val + delta), 4)
 
 
-class BaseIsland(ABC):
-    # ... existing methods ...
-    def inject_champion_genome(self, saved_genome: dict, injection_rate: float = 0.20):
-        """
-        Replaces a percentage of the island's starting population with a known winning genome.
-        This provides a massive head start without eliminating genetic diversity completely.
-        """
-        # Guard clause: do nothing if no genome was loaded or population is empty
-        if not saved_genome or not self.population:
-            return
-
-        num_to_inject = int(self.population_size * injection_rate)
-        
-        for i in range(num_to_inject):
-            # Deep copy to ensure they don't share the exact same dictionary reference in memory
-            self.population[i].genome = copy.deepcopy(saved_genome)
-            self.population[i].lineage = "Vault-Injected"
+class BaseIsland:
     def __init__(self, name, population_size=50):
         self.name = name
         self.population_size = population_size
         self.population = self._initialize_population()
 
-        
-    @abstractmethod
     def _initialize_population(self):
-        pass
-
-    def get_champion(self) -> BaseBot:
-        """Returns the best bot, ensuring it meets profitability criteria if possible."""
-        if not self.population:
-            return None
-        
-        # Sort descending by fitness score
-        sorted_pop = sorted(self.population, key=lambda b: b.fitness_score, reverse=True)
-        top_bot = sorted_pop[0]
-        
-        return top_bot
+        return [BaseBot() for _ in range(self.population_size)]
 
     def evolve_generation(self):
-        self.population.sort(key=lambda x: x.fitness_score, reverse=True)
+        for bot in self.population:
+            if hasattr(bot, 'calculate_metrics'):
+                bot.calculate_metrics()
+            elif hasattr(bot, 'calculate_performance_stats'):
+                stats = bot.calculate_performance_stats()
+                bot.completed_trades = stats['total_trades']
+
+        def reproduction_score(bot):
+            capital_score = bot.fitness_score if bot.fitness_score > 0 else 100000.0
+            trades = getattr(bot, 'completed_trades', 0)
+            min_required_trades = 4 
+            
+            if trades < min_required_trades:
+                return 90000.0 + (trades * 2000.0)  
+            
+            return capital_score
+
+        self.population.sort(key=reproduction_score, reverse=True)
+        
         elite_count = int(self.population_size * 0.20)
         elites = self.population[:elite_count]
         new_population = copy.deepcopy(elites)
         
         while len(new_population) < self.population_size:
-            child = random.choice(elites).crossover(random.choice(elites))
+            parent1 = random.choice(elites)
+            parent2 = random.choice(elites)
+            child = self.crossover(parent1, parent2)
             child.mutate()
             new_population.append(child)
             
         self.population = new_population
+
+    def crossover(self, parent1, parent2):
+        child_genome = {}
+        for key in parent1.genome:
+            child_genome[key] = random.choice([parent1.genome[key], parent2.genome[key]])
+        
+        child_bot = parent1.__class__(genome=child_genome)
+        return child_bot
+
+    def get_champion(self):
+        return self.population[0]
+
+    def inject_champion_genome(self, alien_genome):
+        migrant_bot = self.population[0].__class__(genome=copy.deepcopy(alien_genome))
+        
+        if hasattr(migrant_bot, 'lineage'):
+            migrant_bot.lineage += "-Migrant"
+        else:
+            migrant_bot.lineage = f"{self.name}-Migrant"
+
+        def reproduction_score(bot):
+            capital_score = bot.fitness_score if bot.fitness_score > 0 else 100000.0
+            trades = getattr(bot, 'completed_trades', 0)
+            if trades < 4:
+                return 90000.0 + (trades * 2000.0)
+            return capital_score
+
+        self.population.sort(key=reproduction_score, reverse=True)
+        self.population[-1] = migrant_bot

@@ -1,0 +1,21 @@
+{
+    "island": "Bull",
+    "train_period": "1940-10-15 to 1942-10-15",
+    "saved_timestamp": "20260722_123444",
+    "fitness_score": 111391.40006000022,
+    "lineage": "Bull-Native",
+    "genome": {
+        "fast_ma_period": 5,
+        "slow_ma_period": 30,
+        "rsi_oversold": 40,
+        "rsi_overbought": 80,
+        "rsi_period": 14,
+        "breakout_window": 50,
+        "volume_multiplier": 4.53,
+        "atr_multiplier": 2.17,
+        "evolved_take_profit": 0.1195,
+        "evolved_stop_loss": 0.001,
+        "evolved_max_holding_bars": 72,
+        "position_size_pct": 0.16
+    }
+}

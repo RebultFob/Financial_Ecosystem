@@ -1,0 +1,21 @@
+{
+    "island": "Bear",
+    "train_period": "1947-10-15 to 1949-10-15",
+    "saved_timestamp": "20260722_125247",
+    "fitness_score": 102273.3091000001,
+    "lineage": "Bear-Native",
+    "genome": {
+        "fast_ma_period": 5,
+        "slow_ma_period": 27,
+        "rsi_oversold": 35,
+        "rsi_overbought": 84,
+        "rsi_period": 17,
+        "breakout_window": 44,
+        "volume_multiplier": 2.504,
+        "atr_multiplier": 2.1805,
+        "evolved_take_profit": 0.0409,
+        "evolved_stop_loss": 0.069,
+        "evolved_max_holding_bars": 24,
+        "position_size_pct": 0.1444
+    }
+}
