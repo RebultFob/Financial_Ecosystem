@@ -15,7 +15,8 @@ class RingMigration:
             "Bear": "Turtle",
             "Turtle": "Scout",
             "Scout": "Fox",
-            "Fox": "Bull"
+            "Fox": "Apex",
+            "Apex": "Bull"
         }
 
     def execute_migration(self, islands_dict: dict):

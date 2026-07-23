@@ -1,0 +1,22 @@
+{
+    "island": "Fox",
+    "train_period": "1991-01-25 to 1991-02-25",
+    "saved_timestamp": "20260722_205644",
+    "fitness_score": 100648.50388339137,
+    "lineage": "Apex-Native",
+    "genome": {
+        "fast_ma_period": 20,
+        "slow_ma_period": 67,
+        "rsi_oversold": 45,
+        "rsi_overbought": 72,
+        "rsi_period": 1,
+        "breakout_window": 3,
+        "volume_multiplier": 1.5131,
+        "atr_multiplier": 0.9203,
+        "evolved_take_profit": 0.1094,
+        "evolved_stop_loss": 0.001,
+        "evolved_max_holding_bars": 8,
+        "position_size_pct": 0.0794,
+        "conviction_threshold": 1
+    }
+}

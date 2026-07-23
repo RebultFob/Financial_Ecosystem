@@ -1,0 +1,22 @@
+{
+    "island": "Turtle",
+    "train_period": "1991-02-25 to 1991-03-25",
+    "saved_timestamp": "20260722_205737",
+    "fitness_score": 100549.02520188545,
+    "lineage": "Apex-Native",
+    "genome": {
+        "fast_ma_period": 26,
+        "slow_ma_period": 44,
+        "rsi_oversold": 49,
+        "rsi_overbought": 80,
+        "rsi_period": 20,
+        "breakout_window": 3,
+        "volume_multiplier": 1.5556,
+        "atr_multiplier": 1.0649,
+        "evolved_take_profit": 0.0726,
+        "evolved_stop_loss": 0.005,
+        "evolved_max_holding_bars": 3,
+        "position_size_pct": 0.2604,
+        "conviction_threshold": 1
+    }
+}

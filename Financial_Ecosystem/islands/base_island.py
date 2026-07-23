@@ -33,6 +33,9 @@ def get_master_genome_template():
         
         # --- Sizing Chromosome ---
         'position_size_pct': round(random.uniform(0.05, 0.30), 2),
+
+        # -- overseer chomosome (universalized) ---
+        'conviction_threshold': 3,
     }
 
 class BaseBot:
@@ -43,6 +46,12 @@ class BaseBot:
         self.completed_trades = 0        
         self.active_position = None      
         self.trade_history = []          # Tracks detailed records of closed trades
+    def reset_state(self):
+        """Clears trading history and resets capital for a new evaluation window."""
+        self.fitness_score = self.initial_capital
+        self.completed_trades = 0        
+        self.active_position = None      
+        self.trade_history = []
 
     def generate_signal(self, market_slice) -> str:
         if market_slice.empty:
@@ -156,26 +165,42 @@ class BaseIsland:
         self.name = name
         self.population_size = population_size
         self.population = self._initialize_population()
+        
+        # --- NEW: Permanent memory for the >5% ROI Champion ---
+        self.vault_genome = None  
 
     def _initialize_population(self):
-        return [BaseBot() for _ in range(self.population_size)]
+        bots = []
+        for _ in range(self.population_size):
+            bot = BaseBot()
+            bot.lineage = self.name  # Stamp native bots with pure island name
+            bots.append(bot)
+        return bots
 
-    def evolve_generation(self):
+    def evolve_generation(self, train_df, backtester):
         for bot in self.population:
+            bot.reset_state()
+            
+            # 1. Run the backtest on the training window to establish fitness
+            final_capital = backtester.run_backtest(bot, train_df)
+            bot.fitness_score = final_capital
+            
+            # 2. Metrics calculation
             if hasattr(bot, 'calculate_metrics'):
                 bot.calculate_metrics()
             elif hasattr(bot, 'calculate_performance_stats'):
                 stats = bot.calculate_performance_stats()
-                bot.completed_trades = stats['total_trades']
+                if isinstance(stats, dict) and 'total_trades' in stats:
+                    bot.completed_trades = stats['total_trades']
+                    
+        # 3. Sort population so get_champion() grabs the top performer
+        self.population.sort(key=lambda x: getattr(x, 'fitness_score', 0), reverse=True)
 
         def reproduction_score(bot):
             capital_score = bot.fitness_score if bot.fitness_score > 0 else 100000.0
             trades = getattr(bot, 'completed_trades', 0)
-            min_required_trades = 4 
-            
-            if trades < min_required_trades:
+            if trades < 4:
                 return 90000.0 + (trades * 2000.0)  
-            
             return capital_score
 
         self.population.sort(key=reproduction_score, reverse=True)
@@ -184,6 +209,26 @@ class BaseIsland:
         elites = self.population[:elite_count]
         new_population = copy.deepcopy(elites)
         
+        for elite in new_population:
+            elite.reset_state()
+
+        # --- THE ELITE RE-INJECTION (PREVENTS CATASTROPHIC FORGETTING) ---
+        if self.vault_genome:
+            # 1. Guarantee the pure champion stays in the breeding pool (overwrites worst elite)
+            pure_vault_bot = self.population[0].__class__(genome=copy.deepcopy(self.vault_genome))
+            pure_vault_bot.lineage = f"{self.name}-Vault-Prime"
+            pure_vault_bot.reset_state()
+            new_population[-1] = pure_vault_bot
+
+            # 2. Seed a few mutated clones of the champion directly into the new population
+            vault_clone_count = max(1, int(self.population_size * 0.05)) # 5% of pop
+            for _ in range(vault_clone_count):
+                mutated_bot = self.population[0].__class__(genome=copy.deepcopy(self.vault_genome))
+                mutated_bot.lineage = f"{self.name}-Vault-Variant"
+                mutated_bot.mutate()
+                mutated_bot.reset_state()
+                new_population.append(mutated_bot)
+
         while len(new_population) < self.population_size:
             parent1 = random.choice(elites)
             parent2 = random.choice(elites)
@@ -204,13 +249,14 @@ class BaseIsland:
     def get_champion(self):
         return self.population[0]
 
-    def inject_champion_genome(self, alien_genome):
-        migrant_bot = self.population[0].__class__(genome=copy.deepcopy(alien_genome))
-        
-        if hasattr(migrant_bot, 'lineage'):
-            migrant_bot.lineage += "-Migrant"
-        else:
-            migrant_bot.lineage = f"{self.name}-Migrant"
+    def inject_champion_genome(self, alien_genome, injection_rate=0.20):
+        """
+        Injects a genome into the population, replacing the weakest bots.
+        """
+        # --- NEW: Lock the incoming champion into the Island's permanent vault ---
+        self.vault_genome = copy.deepcopy(alien_genome)
+
+        num_to_inject = max(1, int(self.population_size * injection_rate))
 
         def reproduction_score(bot):
             capital_score = bot.fitness_score if bot.fitness_score > 0 else 100000.0
@@ -220,4 +266,13 @@ class BaseIsland:
             return capital_score
 
         self.population.sort(key=reproduction_score, reverse=True)
-        self.population[-1] = migrant_bot
+        
+        for i in range(num_to_inject):
+            migrant_bot = self.population[0].__class__(genome=copy.deepcopy(alien_genome))
+            
+            if hasattr(migrant_bot, 'lineage'):
+                migrant_bot.lineage = f"{migrant_bot.lineage}-Migrant"
+            else:
+                migrant_bot.lineage = f"{self.name}-Migrant"
+                
+            self.population[-(i + 1)] = migrant_bot

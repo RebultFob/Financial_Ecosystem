@@ -1,0 +1,22 @@
+{
+    "island": "Bull",
+    "train_period": "1991-03-25 to 1991-04-25",
+    "saved_timestamp": "20260722_205828",
+    "fitness_score": 100002.27821952506,
+    "lineage": "Apex-Native",
+    "genome": {
+        "fast_ma_period": 16,
+        "slow_ma_period": 63,
+        "rsi_oversold": 42,
+        "rsi_overbought": 67,
+        "rsi_period": 25,
+        "breakout_window": 3,
+        "volume_multiplier": 1.5031,
+        "atr_multiplier": 1.0335,
+        "evolved_take_profit": 0.1835,
+        "evolved_stop_loss": 0.0199,
+        "evolved_max_holding_bars": 9,
+        "position_size_pct": 0.2391,
+        "conviction_threshold": 1
+    }
+}

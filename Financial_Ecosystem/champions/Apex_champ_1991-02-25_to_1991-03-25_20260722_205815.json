@@ -1,0 +1,22 @@
+{
+    "island": "Apex",
+    "train_period": "1991-02-25 to 1991-03-25",
+    "saved_timestamp": "20260722_205815",
+    "fitness_score": 100199.00688790994,
+    "lineage": "Apex-Native",
+    "genome": {
+        "fast_ma_period": 17,
+        "slow_ma_period": 61,
+        "rsi_oversold": 45,
+        "rsi_overbought": 64,
+        "rsi_period": 17,
+        "breakout_window": 2,
+        "volume_multiplier": 1.4883,
+        "atr_multiplier": 1.0456,
+        "evolved_take_profit": 0.1486,
+        "evolved_stop_loss": 0.0201,
+        "evolved_max_holding_bars": 11,
+        "position_size_pct": 0.2099,
+        "conviction_threshold": 1
+    }
+}

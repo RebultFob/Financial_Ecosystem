@@ -1,0 +1,22 @@
+{
+    "island": "Scout",
+    "train_period": "1991-01-25 to 1991-02-25",
+    "saved_timestamp": "20260722_205630",
+    "fitness_score": 100648.50388339137,
+    "lineage": "Apex-Native",
+    "genome": {
+        "fast_ma_period": 23,
+        "slow_ma_period": 66,
+        "rsi_oversold": 47,
+        "rsi_overbought": 77,
+        "rsi_period": 27,
+        "breakout_window": 3,
+        "volume_multiplier": 1.4928,
+        "atr_multiplier": 0.8638,
+        "evolved_take_profit": 0.1302,
+        "evolved_stop_loss": 0.001,
+        "evolved_max_holding_bars": 11,
+        "position_size_pct": 0.2107,
+        "conviction_threshold": 1
+    }
+}
